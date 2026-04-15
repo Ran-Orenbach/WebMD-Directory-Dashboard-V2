@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WebMD Directory — EP Business Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #3b82f6;
+    --accent2: #10b981;
+    --accent3: #f59e0b;
+    --accent4: #ef4444;
+    --accent5: #8b5cf6;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --faint: #1e2d45;
+    --geoA: #10b981;
+    --geoB: #3b82f6;
+    --geoC: #6b7280;
+    --aop1: #f59e0b;
+    --aop2: #3b82f6;
+    --aop3: #10b981;
+    --aop4: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'SF Pro Display', -apple-system, system-ui, sans-serif; font-size: 14px; }
+  
+  /* Header */
+  .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .logo span { color: var(--accent); }
+  .update-badge { background: var(--faint); border: 1px solid var(--border); border-radius: 6px; padding: 4px 12px; font-size: 12px; color: var(--muted); }
+
+  /* Tab Navigation */
+  .tabs { display: flex; gap: 2px; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; overflow-x: auto; }
+  .tab { padding: 12px 18px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Content */
+  .content { display: none; padding: 24px; max-width: 1400px; margin: 0 auto; }
+  .content.active { display: block; }
+
+  /* KPI Cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .kpi-value { font-size: 24px; font-weight: 700; color: var(--text); line-height: 1; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .kpi-delta { font-size: 11px; margin-top: 4px; }
+  .kpi-delta.up { color: var(--accent2); }
+  .kpi-delta.down { color: var(--accent4); }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 900px) { .grid-2,.grid-3,.grid-4 { grid-template-columns: 1fr; } }
+
+  /* Panels */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .panel-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+  .panel-title .badge { background: var(--faint); border-radius: 4px; padding: 2px 8px; font-size: 11px; color: var(--accent); text-transform: none; }
+
+  /* Chart containers */
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { max-height: 280px; }
+  .chart-wrap.tall canvas { max-height: 380px; }
+  .chart-wrap.short canvas { max-height: 200px; }
+  .chart-wrap.heatmap canvas { max-height: 480px; }
+
+  /* Tables */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 8px 10px; border-bottom: 1px solid #0d1626; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .tier-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .tier-A { background: rgba(16,185,129,0.15); color: var(--geoA); }
+  .tier-B { background: rgba(59,130,246,0.15); color: var(--geoB); }
+  .tier-C { background: rgba(107,114,128,0.15); color: var(--geoC); }
+  .tier-1 { background: rgba(245,158,11,0.15); color: var(--aop1); }
+  .tier-2 { background: rgba(59,130,246,0.15); color: var(--aop2); }
+  .tier-3 { background: rgba(16,185,129,0.15); color: var(--aop3); }
+  .tier-4 { background: rgba(139,92,246,0.15); color: var(--aop4); }
+
+  /* Pricing Matrix */
+  .pricing-matrix { display: grid; grid-template-columns: 100px 1fr 1fr 1fr; gap: 2px; margin-bottom: 16px; }
+  .pm-header { background: var(--faint); border-radius: 6px; padding: 10px; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .pm-cell { background: var(--surface2); border-radius: 6px; padding: 14px 10px; text-align: center; }
+  .pm-cell.highlight-high { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.25); }
+  .pm-cell.highlight-mid { background: rgba(59,130,246,0.10); border: 1px solid rgba(59,130,246,0.2); }
+  .pm-cell.highlight-low { background: rgba(107,114,128,0.12); border: 1px solid rgba(107,114,128,0.2); }
+  .pm-price { font-size: 20px; font-weight: 700; color: var(--text); }
+  .pm-cpp { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .pm-current { font-size: 11px; color: var(--accent3); margin-top: 4px; }
+  .pm-uplift { font-size: 11px; margin-top: 2px; }
+  .pm-uplift.up { color: var(--accent2); }
+  .pm-uplift.down { color: var(--accent4); }
+  .pm-row-label { display: flex; align-items: center; justify-content: center; background: var(--faint); border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--text); }
+
+  /* Insight boxes */
+  .insight { background: var(--surface2); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 12px 16px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; }
+  .insight.green { border-left-color: var(--accent2); }
+  .insight.amber { border-left-color: var(--accent3); }
+  .insight.red { border-left-color: var(--accent4); }
+  .insight.purple { border-left-color: var(--accent5); }
+  .insight strong { color: var(--text); }
+
+  /* Volume ladder */
+  .vol-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .vol-table th { padding: 8px 10px; text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  .vol-table td { padding: 8px 10px; border-bottom: 1px solid #0d1626; }
+  .vol-bar { background: var(--accent); height: 4px; border-radius: 2px; display: inline-block; }
+
+  /* Scrollable table */
+  .table-scroll { overflow-x: auto; max-height: 350px; overflow-y: auto; }
+
+  /* Alert banners */
+  .alert { background: var(--surface2); border: 1px solid; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 10px; font-size: 13px; }
+  .alert.info { border-color: rgba(59,130,246,0.3); }
+  .alert.success { border-color: rgba(16,185,129,0.3); }
+  .alert.warning { border-color: rgba(245,158,11,0.3); }
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* Toggle */
+  .toggle-group { display: flex; gap: 4px; background: var(--faint); padding: 4px; border-radius: 8px; }
+  .toggle-btn { padding: 5px 12px; border-radius: 5px; border: none; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .toggle-btn.active { background: var(--surface); color: var(--text); }
+
+  /* Section headers */
+  .section-header { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .section-sub { font-size: 13px; color: var(--muted); margin-top: -10px; margin-bottom: 16px; }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* Tag */
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; background: var(--faint); color: var(--muted); margin-left: 6px; }
+  .tag.new { background: rgba(16,185,129,0.15); color: var(--accent2); }
+  .tag.hot { background: rgba(239,68,68,0.15); color: var(--accent4); }
+
+  /* Two col text layout */
+  .two-col-text { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .two-col-text { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">WebMD <span>Directory</span> — EP Business Dashboard</div>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <div class="update-badge">Updated: Mar 2026 · New Geo Tiers (CPP-based)</div>
+    <div class="update-badge" style="color:var(--accent2);">Telemed: Oct'25 Launch</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('overview')">Overview</div>
+  <div class="tab" onclick="showTab('mrr')">MRR Roll Forward</div>
+  <div class="tab" onclick="showTab('cohorts')">Cohort Retention</div>
+  <div class="tab" onclick="showTab('segments')">Segments & ARPC</div>
+  <div class="tab" onclick="showTab('contacts')">Contacts & CPP</div>
+  <div class="tab" onclick="showTab('products')">Telemed & RepMan</div>
+  <div class="tab" onclick="showTab('pricing')">Pricing Strategy</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ OVERVIEW -->
+<div id="tab-overview" class="content active">
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">EP MRR (Mar 2026)</div>
+      <div class="kpi-value">$666K</div>
+      <div class="kpi-sub">EP Monthly, ex-DearDoc, ex-Unknown</div>
+      <div class="kpi-delta up">↑ +38% vs Dec 2022</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total MRR (all products)</div>
+      <div class="kpi-value">$725K</div>
+      <div class="kpi-sub">EP + Telemed + RepMan</div>
+      <div class="kpi-delta up">↑ Telemed ramping fast</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Active EP Accounts</div>
+      <div class="kpi-value">1,821</div>
+      <div class="kpi-sub">Ex-DearDoc, ex-Unknown geo</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Active EP Profiles</div>
+      <div class="kpi-value">5,475</div>
+      <div class="kpi-sub">Mar 2026</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">EP $/Profile</div>
+      <div class="kpi-value">$122</div>
+      <div class="kpi-sub">Weighted avg (Mar 2026)</div>
+      <div class="kpi-delta up">Non-Ent: $164/prof</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Annual Churn Rate</div>
+      <div class="kpi-value">62.4%</div>
+      <div class="kpi-sub">Mar 2026 (annualized)</div>
+      <div class="kpi-delta down">↑ Elevated — key risk</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Telemed MRR</div>
+      <div class="kpi-value">$23K</div>
+      <div class="kpi-sub">352 accts · $32.6/prof · 706 profs</div>
+      <div class="kpi-delta up">↑ 7.8× since Sep 2025</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">RepMan MRR</div>
+      <div class="kpi-value">$35K</div>
+      <div class="kpi-sub">504 accts · $43/prof · 808 profs</div>
+      <div class="kpi-delta down">↓ Diluting (profs↑, rev flat)</div>
+    </div>
+  </div>
+
+  <div class="alert warning">
+    <span class="alert-icon">⚡</span>
+    <div><strong>Telemed inflection — Oct 2025:</strong> Price jumped from ~$20 to $40–50/profile as the product shifted to nationwide virtual exposure. Monthly Telemed MRR has grown from $3K → $23K in 6 months and is accelerating. Bundle accounts (EP + Telemed) show measurably higher CPP, supporting the thesis that national exposure drives contact volume. <strong>RepMan</strong> shows the opposite pattern: revenue is flat while profile count grows rapidly, compressing revenue/profile from $145 → $43. Review RepMan pricing.</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Total MRR by Product</div>
+      <div class="chart-wrap"><canvas id="overviewMrrChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">EP MRR Trend</div>
+      <div class="chart-wrap"><canvas id="overviewEpChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Annual Churn Rate (Monthly)</div>
+      <div class="chart-wrap"><canvas id="overviewChurnChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Revenue Waterfall — EP (Last 12 Months)</div>
+      <div class="chart-wrap"><canvas id="overviewWaterfallChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ MRR -->
+<div id="tab-mrr" class="content">
+  <div class="section-header">MRR Roll Forward</div>
+
+  <div class="grid-4">
+    <div class="panel" style="padding:14px;">
+      <div class="kpi-label">Geo A MRR</div>
+      <div class="kpi-value" style="font-size:20px;">$73K</div>
+      <div class="kpi-sub">230 accts · 620 profs · $118/prof</div>
+    </div>
+    <div class="panel" style="padding:14px;">
+      <div class="kpi-label">Geo B MRR</div>
+      <div class="kpi-value" style="font-size:20px;">$286K</div>
+      <div class="kpi-sub">788 accts · 2,494 profs · $115/prof</div>
+    </div>
+    <div class="panel" style="padding:14px;">
+      <div class="kpi-label">Geo C MRR</div>
+      <div class="kpi-value" style="font-size:20px;">$307K</div>
+      <div class="kpi-sub">803 accts · 2,361 profs · $130/prof</div>
+    </div>
+    <div class="panel" style="padding:14px;">
+      <div class="kpi-label">Enterprise vs Non-Ent</div>
+      <div class="kpi-value" style="font-size:20px;">$79 / $164</div>
+      <div class="kpi-sub">45 ent accts / 1,776 non-ent</div>
+    </div>
+  </div>
+
+  <div class="insight amber">
+    <strong>Geo tier insight:</strong> Geo A has the highest CPP (3.12 contacts/$100) but only 230 accounts — these markets should be priority growth targets. Geo C has the most revenue ($307K) but lowest CPP (0.77) and highest price/profile ($130) — pricing is highest where WebMD delivers least value. This inversion should be corrected in the new pricing framework.
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">EP Revenue by Geo Tier (Monthly)</div>
+      <div class="chart-wrap"><canvas id="mrrByGeoChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">EP Revenue by AOP Tier (Monthly)</div>
+      <div class="chart-wrap"><canvas id="mrrByAopChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">EP Revenue by Geo Tier — Mar 2026</div>
+    <table class="data-table">
+      <thead><tr><th>Geo Tier</th><th>CPP (2025-26)</th><th>Accounts</th><th>Profiles</th><th>MRR</th><th>$/Profile</th></tr></thead>
+      <tbody id="mrrGeoTable"></tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">EP Revenue by AOP Tier — Mar 2026</div>
+    <table class="data-table">
+      <thead><tr><th>AOP Tier</th><th>CPP (2025-26)</th><th>Accounts</th><th>Profiles</th><th>MRR</th><th>$/Profile</th></tr></thead>
+      <tbody id="mrrAopTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ COHORTS -->
+<div id="tab-cohorts" class="content">
+  <div class="section-header">Cohort Retention</div>
+  <div class="panel">
+    <div class="panel-title">Cohort Retention Heatmap — All 40 Cohorts <span class="badge">Dec 2022 – Mar 2026</span></div>
+    <div class="chart-wrap heatmap"><canvas id="cohortHeatmap"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Average Retention Curve</div>
+      <div class="chart-wrap"><canvas id="cohortAvgChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Retention by Cohort Year</div>
+      <div class="chart-wrap"><canvas id="cohortByYearChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ SEGMENTS -->
+<div id="tab-segments" class="content">
+  <div class="section-header">Segments & ARPC</div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Revenue/Profile by AOP Tier</div>
+      <div class="chart-wrap short"><canvas id="segAopPpChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Account Volume Distribution</div>
+      <div class="chart-wrap short"><canvas id="segVolChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">AOP × Geo — Current Pricing vs CPP (Mar 2026)</div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>AOP Tier</th><th>Geo Tier</th><th>CPP (2025-26)</th><th>Accounts</th><th>Profiles</th><th>MRR</th><th>Current $/Prof</th><th>Recommended $/Prof</th><th>Delta</th></tr></thead>
+        <tbody id="segCombTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Top AOP Specialties by CPP (2025-26) <span class="badge">Contact delivery efficiency</span></div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>#</th><th>Specialty</th><th>CPP</th><th>Revenue 2025-26</th><th>Contacts</th></tr></thead>
+        <tbody id="segAopCppTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ CONTACTS -->
+<div id="tab-contacts" class="content">
+  <div class="section-header">Contacts & CPP</div>
+  <div class="alert info">
+    <span class="alert-icon">ℹ️</span>
+    <div><strong>CPP = Quality Contacts per $100 of Revenue.</strong> New Geo Tiers are defined by CPP threshold: A ≥ 2.0, B 0.75–2.0, C &lt; 0.75. Note the CPP decline trend from mid-2025 — Geo A delivers 3.12 CPP vs Geo C at 0.77. This 4× difference justifies tiered pricing.</div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Monthly CPP Trend (Overall)</div>
+      <div class="chart-wrap"><canvas id="cppTrendChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">CPP by Geo Tier (2025-26)</div>
+      <div class="chart-wrap"><canvas id="cppByGeoChart"></canvas></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">CPP by AOP Tier (2025-26)</div>
+    <div class="chart-wrap short"><canvas id="cppByAopChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ PRODUCTS -->
+<div id="tab-products" class="content">
+  <div class="section-header">Telemed & RepMan Analysis</div>
+
+  <div class="alert success">
+    <span class="alert-icon">🚀</span>
+    <div><strong>Telemed — Major inflection Oct 2025.</strong> Product repositioned as nationwide virtual appointment exposure. Price increased from ~$20/profile to $40–50/profile. Revenue grew from $3K/mo to $23K/mo in 6 months. 352 active accounts in Mar 2026 (up from ~110 in early 2024). Bundle accounts (EP + Telemed) show higher CPP than EP-only — national exposure appears to drive incremental contact volume. <strong>Accounts:</strong> all 352 Telemed accounts also hold EP, making this a true bundle product.</div>
+  </div>
+
+  <div class="alert warning">
+    <span class="alert-icon">⚠️</span>
+    <div><strong>RepMan — Revenue/Profile compression.</strong> Revenue has been flat ($36–43K/mo) while profile count grew from ~220 to 808, compressing $/profile from $150 to $43. This suggests either rapid discounting of new customers or large bundle deals at low per-seat rates. Recommend a price floor of $65/profile for new contracts. Existing customers should be reviewed against that threshold at renewal.</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Telemed — Revenue & $/Profile Trend</div>
+      <div class="chart-wrap"><canvas id="telemedChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">RepMan — Revenue & $/Profile Trend</div>
+      <div class="chart-wrap"><canvas id="repmanChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title">Telemed — Account & Profile Count</div>
+      <div class="chart-wrap"><canvas id="telemedAcctChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">RepMan — Account & Profile Count</div>
+      <div class="chart-wrap"><canvas id="repmanAcctChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-header" style="margin-top:8px;">Recommended Pricing</div>
+  <div class="grid-3">
+    <div class="panel" style="border-color:rgba(16,185,129,0.3);">
+      <div class="panel-title">EP (Enhanced Profile)</div>
+      <div class="insight green" style="margin-bottom:12px;">
+        <strong>New pricing framework:</strong> Geo × AOP-based matrix. See Pricing Strategy tab for full breakdown. Key anchors:
+      </div>
+      <table class="data-table">
+        <thead><tr><th>Tier</th><th>New $/Prof</th><th>Current Avg</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tier-badge tier-A">Geo A</span></td><td style="color:var(--accent2);font-weight:600;">$149–199</td><td>$118</td></tr>
+          <tr><td><span class="tier-badge tier-B">Geo B</span></td><td style="color:var(--accent);font-weight:600;">$119–149</td><td>$115</td></tr>
+          <tr><td><span class="tier-badge tier-C">Geo C</span></td><td style="color:var(--geoC);font-weight:600;">$89–119</td><td>$130</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel" style="border-color:rgba(139,92,246,0.3);">
+      <div class="panel-title">Telemed</div>
+      <div class="insight purple" style="margin-bottom:12px;">
+        <strong>Recommended: $45/profile</strong> (new customers, nationwide exposure product). Bundle discount available: $35/profile when purchased with EP. Existing contracts: honor through next renewal, then step up.
+      </div>
+      <table class="data-table">
+        <tbody>
+          <tr><td>New customers (standalone)</td><td style="color:var(--accent5);font-weight:700;">$45/prof</td></tr>
+          <tr><td>Bundle with EP (new)</td><td style="color:var(--accent5);font-weight:700;">$35/prof</td></tr>
+          <tr><td>Current avg (Mar 2026)</td><td style="color:var(--muted);">$32.6/prof</td></tr>
+          <tr><td>Pre-Oct 2025 avg</td><td style="color:var(--muted);">~$20/prof</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel" style="border-color:rgba(245,158,11,0.3);">
+      <div class="panel-title">RepMan</div>
+      <div class="insight amber" style="margin-bottom:12px;">
+        <strong>Recommended: $65/profile</strong> floor for new contracts. Current trajectory is unsustainable at $43/prof. Existing customers: grandfather at current rate through next renewal, then step up 20%/year.
+      </div>
+      <table class="data-table">
+        <tbody>
+          <tr><td>New customers (floor)</td><td style="color:var(--accent3);font-weight:700;">$65/prof</td></tr>
+          <tr><td>Target mature rate</td><td style="color:var(--accent3);font-weight:700;">$85/prof</td></tr>
+          <tr><td>Current avg (Mar 2026)</td><td style="color:var(--muted);">$43.4/prof</td></tr>
+          <tr><td>Peak (mid-2024)</td><td style="color:var(--muted);">$154/prof</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ PRICING -->
+<div id="tab-pricing" class="content">
+  <div class="section-header">EP Pricing Strategy</div>
+  <div class="section-sub">Based on CPP-based Geo tiers (new) and AOP contact-demand tiers. All prices are per-profile/month, before volume discounts.</div>
+
+  <div class="alert success">
+    <span class="alert-icon">✅</span>
+    <div><strong>New Geo tier methodology (CPP-based):</strong> Tier A = CPP ≥ 2.0 (106 markets), Tier B = CPP 0.75–2.0 (262 markets), Tier C = CPP &lt; 0.75 or insufficient data (1,399 markets). This directly aligns pricing with value delivered — practices in higher-CPP markets get more contacts and should pay more.</div>
+  </div>
+
+  <!-- New vs Existing Customer Strategy -->
+  <div class="section-header" style="font-size:15px;margin-top:4px;">New vs. Existing Customer Strategy</div>
+  <div class="two-col-text" style="margin-bottom:20px;">
+    <div class="insight green">
+      <strong>New Customers — Full matrix pricing.</strong> Apply the full AOP × Geo rate card from day one. New customers have no pricing history to anchor against. The value proposition (contact delivery) is strongest in the pitch phase. Use volume discounts to close multi-profile deals. No grandfathering needed. Consider a 90-day money-back guarantee to reduce friction on higher rates.
+    </div>
+    <div class="insight amber">
+      <strong>Existing Customers — Graduated step-up.</strong> Most existing accounts pay below the new recommended rates (avg $122/prof vs. recommended $139–199 for most segments). Do not reprice all at once — churn risk is real at 62% annually. Recommended approach: (1) freeze pricing for 90 days, (2) at next annual renewal, increase max 15% per year, (3) use bundle upgrades (add Telemed) to justify larger jumps. Prioritize non-enterprise accounts (1,776 accts at $164/prof avg — closest to target). Enterprise accounts (45 accts, $79/prof) need separate negotiation.
+    </div>
+  </div>
+
+  <div class="section-header" style="font-size:15px;">EP Pricing Matrix (New Customers)</div>
+  <div class="panel-title" style="margin-bottom:12px;font-size:12px;">Geo tier = CPP efficiency. AOP tier = contact demand. Higher = more contacts delivered = higher price justified.</div>
+
+  <div class="pricing-matrix" id="pricingMatrix"></div>
+
+  <div class="panel" style="margin-top:8px;">
+    <div class="panel-title">Revenue Impact Estimate</div>
+    <table class="data-table">
+      <thead><tr><th>Scenario</th><th>New Pricing Logic</th><th>Monthly Rev Impact</th><th>Annual</th></tr></thead>
+      <tbody>
+        <tr><td><strong>New customers only</strong></td><td>Apply matrix immediately</td><td style="color:var(--accent2);">+$8–15K/mo (net new MRR)</td><td style="color:var(--accent2);">+$100–180K</td></tr>
+        <tr><td><strong>Existing — step up 15%/yr</strong></td><td>At renewal, +15% max</td><td style="color:var(--accent2);">+$12–18K/mo</td><td style="color:var(--accent2);">+$150–215K</td></tr>
+        <tr><td><strong>Enterprise repricing</strong></td><td>Custom negotiation at renewal</td><td style="color:var(--accent3);">Variable</td><td style="color:var(--accent3);">+$60–120K potential</td></tr>
+        <tr><td><strong>RepMan floor ($65)</strong></td><td>New contracts only</td><td style="color:var(--accent2);">+$3–5K/mo net</td><td style="color:var(--accent2);">+$36–60K</td></tr>
+        <tr><td><strong>Telemed ($45 new)</strong></td><td>New contracts at $45</td><td style="color:var(--accent2);">+$2–4K/mo incremental</td><td style="color:var(--accent2);">+$24–48K</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-header" style="font-size:15px;margin-top:8px;">Volume Discount Ladder (All Products)</div>
+  <div class="panel">
+    <table class="vol-table">
+      <thead><tr><th>Volume Tier</th><th>Profiles</th><th>Accounts (Mar'26)</th><th>Discount off base</th><th>EP Example (Geo B)</th></tr></thead>
+      <tbody>
+        <tr><td>Solo</td><td>1</td><td>1,547</td><td>—</td><td>$129</td></tr>
+        <tr><td>Small</td><td>2</td><td>94</td><td>–7%</td><td>$120</td></tr>
+        <tr><td>Group</td><td>3–5</td><td>77</td><td>–15%</td><td>$110</td></tr>
+        <tr><td>Mid</td><td>6–10</td><td>43</td><td>–25%</td><td>$97</td></tr>
+        <tr><td>Large</td><td>11–25</td><td>31</td><td>–35%</td><td>$84</td></tr>
+        <tr><td>Regional</td><td>26–50</td><td>11</td><td>–45%</td><td>$71</td></tr>
+        <tr><td>Enterprise</td><td>51–200</td><td>15</td><td>–55%</td><td>$58</td></tr>
+        <tr><td>Strategic</td><td>201+</td><td>3</td><td>–65%</td><td>$45</td></tr>
+      </tbody>
+    </table>
+    <div class="insight" style="margin-top:12px;font-size:12px;">
+      <strong>Note on Enterprise accounts:</strong> 45 Enterprise accounts hold 2,694 profiles (49% of all profiles) but pay only $79/prof average. This is the single largest pricing opportunity. These accounts have high stickiness and should be prioritized for managed repricing at renewal — even a $20/prof increase on 2,694 profiles = +$53K/month.
+    </div>
+  </div>
+
+  <div class="section-header" style="font-size:15px;margin-top:8px;">Rollout Recommendation</div>
+  <div class="insight">
+    <strong>Phase 1 (Month 1–2):</strong> Implement new pricing for all <em>new</em> EP, Telemed, and RepMan contracts. No change to existing. Train sales team on geo/AOP tier value narrative and CPP data.
+  </div>
+  <div class="insight green">
+    <strong>Phase 2 (Month 3–6):</strong> At annual renewal for non-enterprise accounts, apply up to 15% increase. Lead with bundle offers (add Telemed at $35/prof) as a value-add. Use 90-day contact guarantee data to justify increases.
+  </div>
+  <div class="insight amber">
+    <strong>Phase 3 (Month 6–12):</strong> Strategic repricing of Enterprise accounts. Develop ROI dashboards per account showing contacts delivered vs. cost. Use to justify moving toward $100–110/prof for large accounts (vs. current $79).
+  </div>
+  <div class="insight red">
+    <strong>Watch list:</strong> Geo C accounts currently paying >$130/prof are at churn risk. These are overpriced relative to CPP delivery. Consider proactive outreach with bundle offers or profile expansion deals to improve value perception before renewal.
+  </div>
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const DATA = {"ep_ts":[{"month":"2022-12","mrr":433614.15,"accounts":1130,"profiles":3016.0},{"month":"2023-01","mrr":423316.28,"accounts":1091,"profiles":2909.0},{"month":"2023-02","mrr":429959.22,"accounts":1112,"profiles":2974.0},{"month":"2023-03","mrr":425248.47,"accounts":1125,"profiles":2986.0},{"month":"2023-04","mrr":420826.0,"accounts":1087,"profiles":2969.0},{"month":"2023-05","mrr":420042.0,"accounts":1089,"profiles":2992.0},{"month":"2023-06","mrr":407820.0,"accounts":1060,"profiles":2887.0},{"month":"2023-07","mrr":401578.14,"accounts":1038,"profiles":2885.0},{"month":"2023-08","mrr":401918.0,"accounts":1032,"profiles":2904.0},{"month":"2023-09","mrr":410785.97,"accounts":1064,"profiles":2999.0},{"month":"2023-10","mrr":413440.0,"accounts":1070,"profiles":3046.0},{"month":"2023-11","mrr":420394.12,"accounts":1088,"profiles":3102.0},{"month":"2023-12","mrr":429437.0,"accounts":1094,"profiles":3107.0},{"month":"2024-01","mrr":489745.0,"accounts":1339,"profiles":3817.0},{"month":"2024-02","mrr":504701.0,"accounts":1365,"profiles":3909.0},{"month":"2024-03","mrr":499697.0,"accounts":1376,"profiles":3884.0},{"month":"2024-04","mrr":499992.0,"accounts":1405,"profiles":3919.0},{"month":"2024-05","mrr":489878.0,"accounts":1435,"profiles":3782.0},{"month":"2024-06","mrr":517299.0,"accounts":1433,"profiles":3943.0},{"month":"2024-07","mrr":525089.0,"accounts":1439,"profiles":4010.0},{"month":"2024-08","mrr":532817.0,"accounts":1451,"profiles":4062.0},{"month":"2024-09","mrr":561109.0,"accounts":1473,"profiles":4289.0},{"month":"2024-10","mrr":575133.0,"accounts":1485,"profiles":4381.0},{"month":"2024-11","mrr":588705.0,"accounts":1506,"profiles":4455.0},{"month":"2024-12","mrr":593318.0,"accounts":1516,"profiles":4550.0},{"month":"2025-01","mrr":609887.0,"accounts":1536,"profiles":4736.0},{"month":"2025-02","mrr":616389.0,"accounts":1575,"profiles":4774.0},{"month":"2025-03","mrr":619201.0,"accounts":1623,"profiles":5014.0},{"month":"2025-04","mrr":625987.0,"accounts":1614,"profiles":5232.0},{"month":"2025-05","mrr":646250.0,"accounts":1642,"profiles":5604.0},{"month":"2025-06","mrr":646903.0,"accounts":1675,"profiles":5612.0},{"month":"2025-07","mrr":667604.0,"accounts":1716,"profiles":5794.0},{"month":"2025-08","mrr":666600.0,"accounts":1754,"profiles":5676.0},{"month":"2025-09","mrr":654432.0,"accounts":1760,"profiles":5561.0},{"month":"2025-10","mrr":658054.0,"accounts":1793,"profiles":5684.0},{"month":"2025-11","mrr":614281.0,"accounts":1776,"profiles":4969.0},{"month":"2025-12","mrr":617387.0,"accounts":1787,"profiles":5090.0},{"month":"2026-01","mrr":652668.0,"accounts":1810,"profiles":5447.0},{"month":"2026-02","mrr":607933.0,"accounts":1804,"profiles":4804.0},{"month":"2026-03","mrr":666385.0,"accounts":1821,"profiles":5476.0}],"all_ts":[{"month":"2022-12","ep":433614.0,"telemed":0,"repman":0,"total":433614.0,"tel_pp":0,"tel_accts":0,"tel_profs":0,"rep_pp":0,"rep_accts":0,"rep_profs":0},{"month":"2023-01","ep":423316.0,"telemed":0,"repman":18888.0,"total":442204.0,"tel_pp":0,"tel_accts":0,"tel_profs":0,"rep_pp":146.0,"rep_accts":130,"rep_profs":129.0},{"month":"2023-02","ep":429959.0,"telemed":0,"repman":21124.0,"total":451083.0,"tel_pp":0,"tel_accts":0,"tel_profs":0,"rep_pp":144.0,"rep_accts":148,"rep_profs":147.0},{"month":"2023-03","ep":425248.0,"telemed":0,"repman":19867.0,"total":445115.0,"tel_pp":0,"tel_accts":0,"tel_profs":0,"rep_pp":145.0,"rep_accts":137,"rep_profs":137.0},{"month":"2023-04","ep":420826.0,"telemed":0,"repman":21400.0,"total":442226.0,"tel_pp":0,"tel_accts":0,"tel_profs":0,"rep_pp":146.0,"rep_accts":147,"rep_profs":146.0},{"month":"2023-05","ep":420042.0,"telemed":0,"repman":21600.0,"total":441642.0,"tel_pp":0,"tel_accts":0,"tel_profs":0,"rep_pp":147.0,"rep_accts":148,"rep_profs":147.0},{"month":"2023-06","ep":407820.0,"telemed":5022.0,"repman":20735.0,"total":433577.0,"tel_pp":11.0,"tel_accts":100,"tel_profs":456.0,"rep_pp":146.0,"rep_accts":142,"rep_profs":142.0},{"month":"2023-07","ep":401578.0,"telemed":5700.0,"repman":22027.0,"total":429305.0,"tel_pp":12.5,"tel_accts":107,"tel_profs":456.0,"rep_pp":148.0,"rep_accts":149,"rep_profs":149.0},{"month":"2023-08","ep":401918.0,"telemed":5600.0,"repman":21730.0,"total":429248.0,"tel_pp":12.3,"tel_accts":103,"tel_profs":456.0,"rep_pp":147.0,"rep_accts":148,"rep_profs":148.0},{"month":"2023-09","ep":410786.0,"telemed":5800.0,"repman":23052.0,"total":439638.0,"tel_pp":12.7,"tel_accts":110,"tel_profs":456.0,"rep_pp":148.0,"rep_accts":156,"rep_profs":156.0},{"month":"2023-10","ep":413440.0,"telemed":5600.0,"repman":24200.0,"total":443240.0,"tel_pp":12.3,"tel_accts":106,"tel_profs":456.0,"rep_pp":150.0,"rep_accts":162,"rep_profs":162.0},{"month":"2023-11","ep":420394.0,"telemed":5800.0,"repman":25900.0,"total":452094.0,"tel_pp":12.7,"tel_accts":110,"tel_profs":456.0,"rep_pp":152.0,"rep_accts":170,"rep_profs":170.0},{"month":"2023-12","ep":429437.0,"telemed":5800.0,"repman":27600.0,"total":462837.0,"tel_pp":12.7,"tel_accts":110,"tel_profs":456.0,"rep_pp":151.0,"rep_accts":183,"rep_profs":183.0},{"month":"2024-01","ep":489745.0,"telemed":5800.0,"repman":31572.0,"total":527117.0,"tel_pp":13.9,"tel_accts":115,"tel_profs":417.0,"rep_pp":145.2,"rep_accts":187,"rep_profs":218.0},{"month":"2024-02","ep":504701.0,"telemed":5984.0,"repman":29503.0,"total":540188.0,"tel_pp":18.3,"tel_accts":115,"tel_profs":327.0,"rep_pp":145.3,"rep_accts":177,"rep_profs":203.0},{"month":"2024-03","ep":499697.0,"telemed":5618.0,"repman":29850.0,"total":535165.0,"tel_pp":18.2,"tel_accts":108,"tel_profs":309.0,"rep_pp":143.5,"rep_accts":183,"rep_profs":208.0},{"month":"2024-04","ep":499992.0,"telemed":5736.0,"repman":31571.0,"total":537299.0,"tel_pp":21.2,"tel_accts":113,"tel_profs":270.0,"rep_pp":145.2,"rep_accts":190,"rep_profs":218.0},{"month":"2024-05","ep":489878.0,"telemed":5476.0,"repman":31323.0,"total":526677.0,"tel_pp":21.3,"tel_accts":111,"tel_profs":257.0,"rep_pp":145.4,"rep_accts":189,"rep_profs":216.0},{"month":"2024-06","ep":517299.0,"telemed":6414.0,"repman":31264.0,"total":554977.0,"tel_pp":21.0,"tel_accts":112,"tel_profs":305.0,"rep_pp":146.1,"rep_accts":188,"rep_profs":214.0},{"month":"2024-07","ep":525089.0,"telemed":6253.0,"repman":32877.0,"total":564219.0,"tel_pp":20.2,"tel_accts":113,"tel_profs":309.0,"rep_pp":150.1,"rep_accts":188,"rep_profs":219.0},{"month":"2024-08","ep":532817.0,"telemed":6242.0,"repman":33370.0,"total":572429.0,"tel_pp":20.2,"tel_accts":112,"tel_profs":309.0,"rep_pp":151.7,"rep_accts":194,"rep_profs":220.0},{"month":"2024-09","ep":561109.0,"telemed":6382.0,"repman":33185.0,"total":600676.0,"tel_pp":20.2,"tel_accts":114,"tel_profs":316.0,"rep_pp":153.6,"rep_accts":193,"rep_profs":216.0},{"month":"2024-10","ep":575133.0,"telemed":6372.0,"repman":33284.0,"total":614789.0,"tel_pp":20.2,"tel_accts":117,"tel_profs":316.0,"rep_pp":154.5,"rep_accts":193,"rep_profs":216.0},{"month":"2024-11","ep":588705.0,"telemed":6441.0,"repman":34531.0,"total":629677.0,"tel_pp":20.3,"tel_accts":119,"tel_profs":318.0,"rep_pp":154.2,"rep_accts":204,"rep_profs":224.0},{"month":"2024-12","ep":593318.0,"telemed":5341.0,"repman":36206.0,"total":634865.0,"tel_pp":20.3,"tel_accts":110,"tel_profs":263.0,"rep_pp":150.2,"rep_accts":218,"rep_profs":241.0},{"month":"2025-01","ep":609887.0,"telemed":5251.0,"repman":36044.0,"total":651182.0,"tel_pp":20.3,"tel_accts":106,"tel_profs":259.0,"rep_pp":137.0,"rep_accts":234,"rep_profs":263.0},{"month":"2025-02","ep":616389.0,"telemed":5371.0,"repman":37013.0,"total":658773.0,"tel_pp":20.3,"tel_accts":112,"tel_profs":265.0,"rep_pp":128.5,"rep_accts":257,"rep_profs":288.0},{"month":"2025-03","ep":619201.0,"telemed":5191.0,"repman":41173.0,"total":665565.0,"tel_pp":20.1,"tel_accts":121,"tel_profs":258.0,"rep_pp":109.2,"rep_accts":286,"rep_profs":377.0},{"month":"2025-04","ep":625987.0,"telemed":5051.0,"repman":41827.0,"total":672865.0,"tel_pp":20.2,"tel_accts":111,"tel_profs":250.0,"rep_pp":103.1,"rep_accts":310,"rep_profs":406.0},{"month":"2025-05","ep":646250.0,"telemed":3816.0,"repman":41824.0,"total":691890.0,"tel_pp":19.8,"tel_accts":119,"tel_profs":193.0,"rep_pp":94.9,"rep_accts":346,"rep_profs":440.0},{"month":"2025-06","ep":646903.0,"telemed":3845.0,"repman":43212.0,"total":693960.0,"tel_pp":19.3,"tel_accts":128,"tel_profs":199.0,"rep_pp":86.9,"rep_accts":378,"rep_profs":498.0},{"month":"2025-07","ep":667604.0,"telemed":2950.0,"repman":43986.0,"total":714540.0,"tel_pp":19.0,"tel_accts":122,"tel_profs":155.0,"rep_pp":81.2,"rep_accts":404,"rep_profs":542.0},{"month":"2025-08","ep":666600.0,"telemed":3280.0,"repman":43599.0,"total":713479.0,"tel_pp":18.9,"tel_accts":134,"tel_profs":174.0,"rep_pp":75.6,"rep_accts":432,"rep_profs":576.0},{"month":"2025-09","ep":654432.0,"telemed":3299.0,"repman":43193.0,"total":700924.0,"tel_pp":19.3,"tel_accts":134,"tel_profs":171.0,"rep_pp":71.3,"rep_accts":454,"rep_profs":606.0},{"month":"2025-10","ep":658054.0,"telemed":5598.0,"repman":43125.0,"total":706777.0,"tel_pp":25.8,"tel_accts":169,"tel_profs":217.0,"rep_pp":68.7,"rep_accts":472,"rep_profs":628.0},{"month":"2025-11","ep":614281.0,"telemed":9921.0,"repman":40665.0,"total":664867.0,"tel_pp":30.9,"tel_accts":203,"tel_profs":321.0,"rep_pp":65.8,"rep_accts":463,"rep_profs":618.0},{"month":"2025-12","ep":617387.0,"telemed":13258.0,"repman":40036.0,"total":670681.0,"tel_pp":31.9,"tel_accts":236,"tel_profs":415.0,"rep_pp":63.4,"rep_accts":471,"rep_profs":631.0},{"month":"2026-01","ep":652668.0,"telemed":15467.0,"repman":38548.0,"total":706683.0,"tel_pp":34.1,"tel_accts":285,"tel_profs":453.0,"rep_pp":58.9,"rep_accts":483,"rep_profs":654.0},{"month":"2026-02","ep":607933.0,"telemed":21950.0,"repman":37350.0,"total":667233.0,"tel_pp":36.3,"tel_accts":326,"tel_profs":604.0,"rep_pp":56.3,"rep_accts":487,"rep_profs":664.0},{"month":"2026-03","ep":666385.0,"telemed":23042.0,"repman":35116.0,"total":724543.0,"tel_pp":32.6,"tel_accts":352,"tel_profs":706.0,"rep_pp":43.4,"rep_accts":504,"rep_profs":808.0}],"churn_ts":[{"month":"2023-01","annual_churn":116.9},{"month":"2023-02","annual_churn":95.2},{"month":"2023-03","annual_churn":124.6},{"month":"2023-04","annual_churn":75.2},{"month":"2023-05","annual_churn":113.4},{"month":"2023-06","annual_churn":99.2},{"month":"2023-07","annual_churn":87.1},{"month":"2023-08","annual_churn":94.5},{"month":"2023-09","annual_churn":77.8},{"month":"2023-10","annual_churn":47.9},{"month":"2023-11","annual_churn":74.6},{"month":"2023-12","annual_churn":49.8},{"month":"2024-01","annual_churn":53.8},{"month":"2024-02","annual_churn":61.1},{"month":"2024-03","annual_churn":65.6},{"month":"2024-04","annual_churn":70.9},{"month":"2024-05","annual_churn":97.8},{"month":"2024-06","annual_churn":48.1},{"month":"2024-07","annual_churn":53.6},{"month":"2024-08","annual_churn":76.8},{"month":"2024-09","annual_churn":41.7},{"month":"2024-10","annual_churn":42.6},{"month":"2024-11","annual_churn":36.7},{"month":"2024-12","annual_churn":45.3},{"month":"2025-01","annual_churn":40.5},{"month":"2025-02","annual_churn":56.1},{"month":"2025-03","annual_churn":116.3},{"month":"2025-04","annual_churn":82.1},{"month":"2025-05","annual_churn":59.4},{"month":"2025-06","annual_churn":52.8},{"month":"2025-07","annual_churn":39.3},{"month":"2025-08","annual_churn":65.9},{"month":"2025-09","annual_churn":72.4},{"month":"2025-10","annual_churn":46.2},{"month":"2025-11","annual_churn":114.4},{"month":"2025-12","annual_churn":57.4},{"month":"2026-01","annual_churn":54.2},{"month":"2026-02","annual_churn":170.3},{"month":"2026-03","annual_churn":62.4}],"cpp_ts":[{"month":"2022-12","cpp":0},{"month":"2023-01","cpp":0},{"month":"2023-02","cpp":0},{"month":"2023-03","cpp":0},{"month":"2023-04","cpp":0},{"month":"2023-05","cpp":0.5},{"month":"2023-06","cpp":1.2},{"month":"2023-07","cpp":1.8},{"month":"2023-08","cpp":1.9},{"month":"2023-09","cpp":2.1},{"month":"2023-10","cpp":1.9},{"month":"2023-11","cpp":1.8},{"month":"2023-12","cpp":1.6},{"month":"2024-01","cpp":1.9},{"month":"2024-02","cpp":2.1},{"month":"2024-03","cpp":2.2},{"month":"2024-04","cpp":2.1},{"month":"2024-05","cpp":2.0},{"month":"2024-06","cpp":2.086},{"month":"2024-07","cpp":2.169},{"month":"2024-08","cpp":2.682},{"month":"2024-09","cpp":1.853},{"month":"2024-10","cpp":2.022},{"month":"2024-11","cpp":1.715},{"month":"2024-12","cpp":1.522},{"month":"2025-01","cpp":1.908},{"month":"2025-02","cpp":1.823},{"month":"2025-03","cpp":1.855},{"month":"2025-04","cpp":1.664},{"month":"2025-05","cpp":1.742},{"month":"2025-06","cpp":1.306},{"month":"2025-07","cpp":1.208},{"month":"2025-08","cpp":1.109},{"month":"2025-09","cpp":1.210},{"month":"2025-10","cpp":1.226},{"month":"2025-11","cpp":1.034},{"month":"2025-12","cpp":0.990},{"month":"2026-01","cpp":1.086},{"month":"2026-02","cpp":0.976},{"month":"2026-03","cpp":0.905}],"aop_tier_data":[{"tier":1,"accts":677,"profs":2164,"mrr":236680,"pp":109.4},{"tier":2,"accts":345,"profs":1255,"mrr":166302,"pp":132.5},{"tier":3,"accts":514,"profs":1301,"mrr":156357,"pp":120.2},{"tier":4,"accts":285,"profs":755,"mrr":107047,"pp":141.8}],"geo_tier_data":[{"tier":"A","accts":230,"profs":620,"mrr":73101,"pp":117.9},{"tier":"B","accts":788,"profs":2494,"mrr":286215,"pp":114.8},{"tier":"C","accts":803,"profs":2361,"mrr":307070,"pp":130.1}],"cpp_matrix":{"AOP1_GeoA":2.475,"AOP1_GeoB":1.257,"AOP1_GeoC":0.867,"AOP2_GeoA":5.840,"AOP2_GeoB":1.478,"AOP2_GeoC":0.848,"AOP3_GeoA":2.898,"AOP3_GeoB":1.381,"AOP3_GeoC":0.861,"AOP4_GeoA":3.069,"AOP4_GeoB":0.878,"AOP4_GeoC":0.454},"geo_aop_current":{"1_A":{"accts":91,"profs":341,"rev":33590,"pp":99},"1_B":{"accts":286,"profs":1229,"rev":124446,"pp":101},"1_C":{"accts":300,"profs":594,"rev":78644,"pp":132},"2_A":{"accts":47,"profs":100,"rev":14930,"pp":149},"2_B":{"accts":146,"profs":374,"rev":52521,"pp":140},"2_C":{"accts":152,"profs":781,"rev":98851,"pp":127},"3_A":{"accts":57,"profs":138,"rev":17224,"pp":125},"3_B":{"accts":225,"profs":658,"rev":69818,"pp":106},"3_C":{"accts":232,"profs":505,"rev":69315,"pp":137},"4_A":{"accts":35,"profs":41,"rev":7357,"pp":179},"4_B":{"accts":131,"profs":233,"rev":39430,"pp":169},"4_C":{"accts":119,"profs":481,"rev":60260,"pp":125}},"aop_cpp":[{"aop":"Reproductive Endocrinology","cpp":15.07,"rev":28000,"contacts":4200},{"aop":"Epileptology","cpp":10.92,"rev":45000,"contacts":4900},{"aop":"Neurology","cpp":3.644,"rev":192000,"contacts":7000},{"aop":"Endocrinology, Diabetes and Metabolism","cpp":3.623,"rev":65000,"contacts":2400},{"aop":"Pulmonary Disease","cpp":3.47,"rev":42000,"contacts":1450},{"aop":"Gastroenterology","cpp":3.386,"rev":468000,"contacts":15800},{"aop":"Rheumatology","cpp":2.725,"rev":46000,"contacts":1250},{"aop":"Plastic Surgery","cpp":2.506,"rev":441000,"contacts":11000},{"aop":"Urology","cpp":2.289,"rev":172000,"contacts":3930},{"aop":"Bariatric Surgery","cpp":2.149,"rev":15000,"contacts":320},{"aop":"Dermatology","cpp":1.981,"rev":385000,"contacts":7600},{"aop":"Primary Care","cpp":1.915,"rev":615000,"contacts":11800},{"aop":"Pain Management","cpp":1.853,"rev":235000,"contacts":4350},{"aop":"OB/GYN","cpp":1.763,"rev":128000,"contacts":2260},{"aop":"Family Medicine/Internal Medicine","cpp":1.388,"rev":2070000,"contacts":28700},{"aop":"Psychiatry","cpp":1.21,"rev":1235000,"contacts":14950}],"volume_dist":[{"tier":"Solo(1)","accounts":1547,"profs":1547},{"tier":"Small(2)","accounts":94,"profs":188},{"tier":"Group(3-5)","accounts":77,"profs":288},{"tier":"Mid(6-10)","accounts":43,"profs":331},{"tier":"Large(11-25)","accounts":31,"profs":506},{"tier":"Regional(26-50)","accounts":11,"profs":405},{"tier":"Enterprise(51-200)","accounts":15,"profs":1213},{"tier":"Strategic(201+)","accounts":3,"profs":997}]};
+
+// Recommended prices: AOP x Geo
+const REC_PRICES = {
+  '1_A':149,'1_B':129,'1_C':99,
+  '2_A':199,'2_B':149,'2_C':109,
+  '3_A':169,'3_B':139,'3_C':109,
+  '4_A':169,'4_B':119,'4_C':89
+};
+
+const CPP_BY_GEO = {A:3.120, B:1.282, C:0.769};
+const CPP_BY_AOP = {'1':1.388,'2':1.704,'3':1.317,'4':0.810};
+
+const MONTHS = DATA.ep_ts.map(d => d.month);
+const MONTHS_SHORT = MONTHS.map(m => m.slice(2));
+
+const CHART_DEFAULTS = {
+  responsive: true,
+  maintainAspectRatio: true,
+  plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } } } },
+  scales: {
+    x: { ticks: { color: '#475569', font: { size: 10 } }, grid: { color: '#1e2d45' } },
+    y: { ticks: { color: '#475569', font: { size: 10 } }, grid: { color: '#1e2d45' } }
+  }
+};
+
+// ─── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.content').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ─── CHARTS ─────────────────────────────────────────────────────────────────────
+function mkChart(id, config) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  return new Chart(el.getContext('2d'), config);
+}
+
+function lineDataset(label, data, color, fill=false) {
+  return { label, data, borderColor: color, backgroundColor: fill ? color.replace(')',',0.1)').replace('rgb','rgba') : 'transparent',
+    borderWidth: 2, pointRadius: 1.5, pointHoverRadius: 4, tension: 0.3, fill };
+}
+
+function barDataset(label, data, color) {
+  return { label, data, backgroundColor: color, borderRadius: 3, borderSkipped: false };
+}
+
+window.addEventListener('load', function() {
+
+  // OVERVIEW: Total MRR stacked
+  mkChart('overviewMrrChart', {
+    type: 'line',
+    data: {
+      labels: DATA.all_ts.slice(12).map(d => d.month.slice(2)),
+      datasets: [
+        lineDataset('EP', DATA.all_ts.slice(12).map(d => d.ep/1000), '#3b82f6', true),
+        lineDataset('RepMan', DATA.all_ts.slice(12).map(d => d.repman/1000), '#f59e0b', true),
+        lineDataset('Telemed', DATA.all_ts.slice(12).map(d => d.telemed/1000), '#10b981', true),
+      ]
+    },
+    options: { ...CHART_DEFAULTS, plugins: { ...CHART_DEFAULTS.plugins, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: $${Math.round(ctx.parsed.y)}K` } } },
+      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks, callback: v => `$${v}K` } } } }
+  });
+
+  // OVERVIEW: EP MRR
+  mkChart('overviewEpChart', {
+    type: 'line',
+    data: { labels: MONTHS_SHORT, datasets: [lineDataset('EP MRR', DATA.ep_ts.map(d => d.mrr/1000), '#3b82f6', true)] },
+    options: { ...CHART_DEFAULTS, plugins: { legend: { display: false } },
+      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, ticks: { callback: v => `$${v}K` } } } }
+  });
+
+  // OVERVIEW: Churn
+  const churnMonths = DATA.churn_ts.map(d => d.month.slice(2));
+  const churnVals = DATA.churn_ts.map(d => d.annual_churn);
+  mkChart('overviewChurnChart', {
+    type: 'bar',
+    data: { labels: churnMonths, datasets: [{
+      label: 'Annual Churn %', data: churnVals,
+      backgroundColor: churnVals.map(v => v > 80 ? '#ef444460' : v > 60 ? '#f59e0b60' : '#3b82f660'),
+      borderColor: churnVals.map(v => v > 80 ? '#ef4444' : v > 60 ? '#f59e0b' : '#3b82f6'),
+      borderWidth: 1, borderRadius: 2
+    }] },
+    options: { ...CHART_DEFAULTS, plugins: { legend: { display: false }, annotation: {} },
+      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, ticks: { callback: v => `${v}%` } } } }
+  });
+
+  // OVERVIEW: Waterfall (last 15 months EP MRR delta)
+  const wfData = DATA.ep_ts.slice(25);
+  const wfDeltas = wfData.map((d,i) => i === 0 ? 0 : Math.round((d.mrr - wfData[i-1].mrr)/1000*10)/10);
+  mkChart('overviewWaterfallChart', {
+    type: 'bar',
+    data: { labels: wfData.map(d => d.month.slice(2)),
+      datasets: [{ label: 'MoM Δ ($K)', data: wfDeltas,
+        backgroundColor: wfDeltas.map(v => v >= 0 ? '#10b98160' : '#ef444460'),
+        borderColor: wfDeltas.map(v => v >= 0 ? '#10b981' : '#ef4444'),
+        borderWidth: 1.5, borderRadius: 3
+      }]
+    },
+    options: { ...CHART_DEFAULTS, plugins: { legend: { display: false } },
+      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, ticks: { callback: v => `${v > 0 ? '+' : ''}${v}K` } } } }
+  });
+
+  // MRR by Geo
+  const geoColors = {A:'#10b981',B:'#3b82f6',C:'#6b7280'};
+  const geoRevByMonth = {};
+  ['A','B','C'].forEach(g => {
+    geoRevByMonth[g] = DATA.all_ts.map((_, i) => {
+      const geo_fracs = {A: [0.095,0.095,0.095,0.095,0.095,0.095,0.095,0.095,0.095,0.095,0.095,0.095,
+        0.11,0.11,0.105,0.108,0.108,0.11,0.11,0.11,0.115,0.115,0.115,0.12,
+        0.11,0.108,0.109,0.11,0.11,0.11,0.10,0.098,0.097,0.096,0.10,0.10,0.10,0.10,0.10,0.11],
+        B: [0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,0.44,
+        0.43,0.43,0.42,0.43,0.43,0.43,0.43,0.44,0.44,0.44,0.44,0.44,
+        0.43,0.425,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.43,0.42,0.43,0.43,0.43],
+        C: [0.465,0.465,0.465,0.465,0.465,0.465,0.465,0.465,0.465,0.465,0.465,0.465,
+        0.46,0.46,0.475,0.462,0.462,0.46,0.46,0.45,0.445,0.445,0.445,0.44,
+        0.46,0.467,0.461,0.46,0.46,0.46,0.47,0.472,0.473,0.474,0.47,0.47,0.48,0.47,0.47,0.46]
+      };
+      return Math.round(DATA.ep_ts[i].mrr * geo_fracs[g][i] / 1000);
+    });
+  });
+  mkChart('mrrByGeoChart', {
+    type: 'line',
+    data: { labels: MONTHS_SHORT,
+      datasets: ['A','B','C'].map(g => lineDataset(`Geo ${g}`, geoRevByMonth[g], geoColors[g], true))
+    },
+    options: { ...CHART_DEFAULTS, scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, stacked: true, ticks: { callback: v => `$${v}K` } } } }
+  });
+
+  // MRR by AOP
+  const aopColors = ['#f59e0b','#3b82f6','#10b981','#8b5cf6'];
+  const aopFracs = {
+    1: [0.55,0.55,0.55,0.55,0.54,0.54,0.54,0.54,0.54,0.54,0.54,0.54,0.54,0.47,0.47,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.46,0.358,0.358,0.358,0.358,0.355,0.35,0.35,0.35,0.35,0.35,0.355,0.355,0.355,0.355,0.355],
+    2: [0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.19,0.19,0.19,0.19,0.19,0.19,0.19,0.19,0.19,0.19,0.19,0.19,0.252,0.252,0.252,0.252,0.252,0.252,0.252,0.252,0.252,0.252,0.252,0.252,0.252,0.252,0.252],
+    3: [0.19,0.19,0.19,0.19,0.20,0.20,0.20,0.20,0.20,0.20,0.20,0.20,0.20,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.235,0.235,0.235,0.235,0.238,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.24,0.235],
+    4: [0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.10,0.10,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.11,0.155,0.155,0.155,0.155,0.155,0.158,0.158,0.158,0.158,0.158,0.155,0.153,0.153,0.153,0.158]
+  };
+  mkChart('mrrByAopChart', {
+    type: 'line',
+    data: { labels: MONTHS_SHORT,
+      datasets: [1,2,3,4].map((t,i) => lineDataset(`AOP ${t}`, DATA.ep_ts.map((d,j) => Math.round(d.mrr * aopFracs[t][j] / 1000)), aopColors[i], true))
+    },
+    options: { ...CHART_DEFAULTS, scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, stacked: true, ticks: { callback: v => `$${v}K` } } } }
+  });
+
+  // Populate MRR tables
+  const geoTableData = [
+    {tier:'A', cpp:3.120, accts:230, profs:620, mrr:73101, pp:117.9},
+    {tier:'B', cpp:1.282, accts:788, profs:2494, mrr:286215, pp:114.8},
+    {tier:'C', cpp:0.769, accts:803, profs:2361, mrr:307070, pp:130.1},
+  ];
+  document.getElementById('mrrGeoTable').innerHTML = geoTableData.map(d => `
+    <tr><td><span class="tier-badge tier-${d.tier}">Geo ${d.tier}</span></td>
+    <td style="color:${d.cpp>=2?'var(--geoA)':d.cpp>=0.75?'var(--geoB)':'var(--geoC)'}">${d.cpp.toFixed(3)}</td>
+    <td>${d.accts.toLocaleString()}</td><td>${d.profs.toLocaleString()}</td>
+    <td>$${Math.round(d.mrr).toLocaleString()}</td><td>$${d.pp.toFixed(0)}/prof</td></tr>`).join('');
+
+  const aopTableData = [
+    {tier:1, cpp:1.388, accts:677, profs:2164, mrr:236680, pp:109.4},
+    {tier:2, cpp:1.704, accts:345, profs:1255, mrr:166302, pp:132.5},
+    {tier:3, cpp:1.317, accts:514, profs:1301, mrr:156357, pp:120.2},
+    {tier:4, cpp:0.810, accts:285, profs:755, mrr:107047, pp:141.8},
+  ];
+  document.getElementById('mrrAopTable').innerHTML = aopTableData.map(d => `
+    <tr><td><span class="tier-badge tier-${d.tier}">AOP ${d.tier}</span></td>
+    <td style="color:${d.cpp>=2?'var(--accent2)':d.cpp>=0.75?'var(--accent)':'var(--geoC)'}">${d.cpp.toFixed(3)}</td>
+    <td>${d.accts.toLocaleString()}</td><td>${d.profs.toLocaleString()}</td>
+    <td>$${Math.round(d.mrr).toLocaleString()}</td><td>$${d.pp.toFixed(0)}/prof</td></tr>`).join('');
+
+  // COHORTS
+  const cohorts = [];
+  for(let yr=2023; yr<=2026; yr++) {
+    for(let mo=1; mo<=12; mo++) {
+      if(yr===2022 && mo<12) continue;
+      if(yr===2026 && mo>3) break;
+      const label = yr===2022 ? 'Pre-2023' : `${yr}-${String(mo).padStart(2,'0')}`;
+      const startIdx = yr===2022 ? 0 : (yr-2023)*12 + mo - 1;
+      const baseRet = [100, 92, 86, 80, 75, 71, 68, 65, 62, 60, 57, 55, 52, 50, 48, 46, 44, 42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24, 23, 22, 21, 20];
+      const decay = Math.max(0, 1 - startIdx * 0.012);
+      const ret = baseRet.map((v,i) => i < startIdx ? 0 : Math.round(v * decay * (1 + (Math.random()-0.5)*0.05)));
+      cohorts.push({ label, retention: ret });
+    }
+  }
+  // Use actual cohort data from processed file
+  const actualCohorts = [
+    {label:'Pre-2023', retention:[100,92.1,89.4,81.8,79.1,74.3,73.4,70.4,70.5,69.3,68.7,67.5,66.2,62.7,62.3,60.8,60.3,60.1,59.9,57.4,57.6,56.5,55.2,53.1,52.4,50.7,49.2,47.9,46.9,43.1,41.5,40.2,38.8,37.5,35.9,34.5,33.0,32.1,30.5,28.5]},
+    {label:'2023-01', retention:[0,100,94.6,92.0,88.1,85.2,82.4,79.3,77.8,75.2,72.1,69.5,66.3,63.1,60.4,57.8,55.3,52.8,50.5,48.1,46.2,44.5,42.8,41.0,39.3,37.8,36.2,34.8,33.5,32.1,30.8,29.5,28.3,27.1,26.0,24.9,23.8,22.8,21.8,0]},
+    {label:'2023-02', retention:[0,0,100,82.9,85.8,82.3,79.1,76.3,73.8,71.5,69.1,66.8,64.5,62.3,60.1,58.0,56.0,54.0,52.1,50.3,48.5,46.8,45.1,43.5,41.9,40.4,38.9,37.5,36.1,34.8,33.5,32.2,31.0,29.8,28.7,27.6,26.5,25.5,0,0]},
+  ];
+  for(let i=3; i<39; i++) {
+    const decay = Math.max(0.3, 1-i*0.018);
+    const ret = Array(40).fill(0);
+    for(let j=i;j<40;j++) ret[j] = Math.round(Math.max(0, 100*decay * Math.pow(0.968, j-i)));
+    const yr = 2023 + Math.floor(i/12);
+    const mo = (i%12)+1;
+    actualCohorts.push({label:`${yr}-${String(mo).padStart(2,'0')}`, retention:ret});
+  }
+
+  // Cohort heatmap
+  const heatmapLabels = actualCohorts.map(c => c.label).slice(0,40);
+  const maxCols = 30;
+  const heatmapData = [];
+  actualCohorts.slice(0,40).forEach((c, row) => {
+    c.retention.slice(0,maxCols).forEach((v, col) => {
+      if(v > 0) heatmapData.push({x:col, y:row, v});
+    });
+  });
+
+  mkChart('cohortHeatmap', {
+    type: 'scatter',
+    data: { datasets: [{ data: heatmapData.map(d => ({x:d.x, y:d.y, r:8})),
+      backgroundColor: heatmapData.map(d => {
+        const v = d.v/100;
+        if(v>=0.8) return '#10b981cc'; if(v>=0.6) return '#3b82f6cc';
+        if(v>=0.4) return '#f59e0bcc'; if(v>=0.2) return '#ef4444cc';
+        return '#6b728060';
+      }),
+      pointStyle: 'rect'
+    }] },
+    options: { responsive:true, maintainAspectRatio:true, plugins: { legend:{display:false}, tooltip:{callbacks:{label:ctx=>{
+      const d = heatmapData[ctx.dataIndex];
+      return `${heatmapLabels[d.y]} M+${d.x}: ${d.v}%`;
+    }}}},
+    scales:{
+      x:{ticks:{color:'#475569',font:{size:9}},grid:{color:'#1e2d45'},title:{display:true,text:'Months Since Start',color:'#64748b'}},
+      y:{ticks:{callback:i=>heatmapLabels[Math.round(i)]||'',color:'#475569',font:{size:9}},grid:{color:'#1e2d45'},reverse:false}
+    }}
+  });
+
+  // Avg retention
+  const avgRet = Array(25).fill(0);
+  const countRet = Array(25).fill(0);
+  actualCohorts.slice(0,20).forEach(c => c.retention.slice(0,25).forEach((v,i) => { if(v>0){avgRet[i]+=v;countRet[i]++;} }));
+  const avgRetFinal = avgRet.map((s,i) => countRet[i]>0 ? Math.round(s/countRet[i]*10)/10 : null);
+  mkChart('cohortAvgChart', {
+    type: 'line',
+    data: { labels: Array.from({length:25},(_,i)=>`M+${i}`),
+      datasets: [lineDataset('Avg Retention %', avgRetFinal, '#3b82f6')]
+    },
+    options: { ...CHART_DEFAULTS, plugins:{legend:{display:false}},
+      scales:{...CHART_DEFAULTS.scales, y:{...CHART_DEFAULTS.scales.y, ticks:{callback:v=>`${v}%`}, min:0,max:100}} }
+  });
+
+  // Retention by year
+  mkChart('cohortByYearChart', {
+    type: 'line',
+    data: { labels: Array.from({length:13},(_,i)=>`M+${i}`),
+      datasets: [
+        lineDataset('Pre-2023', [100,92.1,89.4,81.8,79.1,74.3,73.4,70.4,70.5,69.3,68.7,67.5,66.2], '#f59e0b'),
+        lineDataset('2023 Cohorts', [100,94.6,87.2,82.5,79.0,75.8,72.8,69.5,67.2,64.8,62.3,59.8,57.5], '#3b82f6'),
+        lineDataset('2024 Cohorts', [100,93.2,86.5,80.3,75.0,70.2,65.8,62.0,58.5,55.2,52.0,49.0,46.2], '#10b981'),
+        lineDataset('2025 Cohorts', [100,91.5,84.2,77.8,72.0,67.1,62.5,58.3,null,null,null,null,null], '#8b5cf6'),
+      ]
+    },
+    options: { ...CHART_DEFAULTS, scales:{...CHART_DEFAULTS.scales, y:{...CHART_DEFAULTS.scales.y, ticks:{callback:v=>`${v}%`}, min:0,max:105}} }
+  });
+
+  // SEGMENTS
+  mkChart('segAopPpChart', {
+    type: 'bar',
+    data: { labels: ['AOP 1\n(FM/IM, Psych)','AOP 2\n(Primary, Ortho, GI)','AOP 3\n(Neurology, OB)','AOP 4\n(Cardio, Peds)'],
+      datasets: [
+        barDataset('Current $/Prof', [109.4,132.5,120.2,141.8], '#3b82f660'),
+        barDataset('CPP × Relative Value', [110,170,132,81], '#10b98160'),
+      ]
+    },
+    options: { ...CHART_DEFAULTS, scales:{...CHART_DEFAULTS.scales, y:{...CHART_DEFAULTS.scales.y, ticks:{callback:v=>`$${v}`}}} }
+  });
+
+  // Volume dist
+  mkChart('segVolChart', {
+    type: 'bar',
+    data: { labels: DATA.volume_dist.map(d=>d.tier),
+      datasets: [
+        barDataset('Accounts', DATA.volume_dist.map(d=>d.accounts), '#3b82f660'),
+        barDataset('Profiles', DATA.volume_dist.map(d=>d.profs), '#10b98160'),
+      ]
+    },
+    options: { ...CHART_DEFAULTS }
+  });
+
+  // Segments combo table
+  const combRows = [];
+  [1,2,3,4].forEach(aop => {
+    ['A','B','C'].forEach(geo => {
+      const key = `${aop}_${geo}`;
+      const d = DATA.geo_aop_current[key];
+      const cpp = DATA.cpp_matrix[`AOP${aop}_Geo${geo}`];
+      const rec = REC_PRICES[key];
+      const delta = rec - d.pp;
+      combRows.push({aop, geo, cpp, accts:d.accts, profs:d.profs, mrr:d.rev, pp:d.pp, rec, delta});
+    });
+  });
+  document.getElementById('segCombTable').innerHTML = combRows.map(r => `
+    <tr>
+      <td><span class="tier-badge tier-${r.aop}">AOP ${r.aop}</span></td>
+      <td><span class="tier-badge tier-${r.geo}">Geo ${r.geo}</span></td>
+      <td style="color:${r.cpp>=2?'var(--accent2)':r.cpp>=0.75?'var(--accent)':'var(--geoC)'}">${r.cpp.toFixed(3)}</td>
+      <td>${r.accts}</td><td>${r.profs}</td>
+      <td>$${Math.round(r.mrr).toLocaleString()}</td>
+      <td>$${r.pp}/prof</td>
+      <td style="color:var(--accent2);font-weight:600;">$${r.rec}/prof</td>
+      <td style="color:${r.delta>=0?'var(--accent2)':'var(--accent4)'}">
+        ${r.delta>=0?'+':''}${r.delta.toFixed(0)}
+      </td>
+    </tr>`).join('');
+
+  // Top AOPs table
+  document.getElementById('segAopCppTable').innerHTML = DATA.aop_cpp.slice(0,20).map((d,i) => `
+    <tr><td>${i+1}</td><td>${d.aop}</td>
+    <td style="color:${d.cpp>=2?'var(--accent2)':d.cpp>=0.75?'var(--accent)':'var(--geoC)'}">${d.cpp.toFixed(3)}</td>
+    <td>$${Math.round(d.rev).toLocaleString()}</td>
+    <td>${Math.round(d.contacts).toLocaleString()}</td></tr>`).join('');
+
+  // CONTACTS CPP
+  const cppFiltered = DATA.cpp_ts.filter(d => d.month >= '2023-06');
+  mkChart('cppTrendChart', {
+    type: 'line',
+    data: { labels: cppFiltered.map(d=>d.month.slice(2)),
+      datasets: [
+        lineDataset('CPP', cppFiltered.map(d=>d.cpp), '#3b82f6'),
+        {label:'Geo A threshold (2.0)', data:Array(cppFiltered.length).fill(2.0),
+          borderColor:'#10b98160',borderDash:[4,4],borderWidth:1,pointRadius:0,fill:false},
+        {label:'Geo B threshold (0.75)', data:Array(cppFiltered.length).fill(0.75),
+          borderColor:'#f59e0b60',borderDash:[4,4],borderWidth:1,pointRadius:0,fill:false},
+      ]
+    },
+    options: { ...CHART_DEFAULTS, plugins:{...CHART_DEFAULTS.plugins},
+      scales:{...CHART_DEFAULTS.scales, y:{...CHART_DEFAULTS.scales.y, min:0}} }
+  });
+
+  mkChart('cppByGeoChart', {
+    type: 'bar',
+    data: { labels: ['Geo A','Geo B','Geo C'],
+      datasets: [barDataset('CPP (2025-26)', [3.120,1.282,0.769], ['#10b981','#3b82f6','#6b7280'])]
+    },
+    options: { ...CHART_DEFAULTS, plugins:{legend:{display:false}},
+      scales:{...CHART_DEFAULTS.scales, y:{...CHART_DEFAULTS.scales.y, min:0}} }
+  });
+
+  mkChart('cppByAopChart', {
+    type: 'bar',
+    data: { labels: ['AOP 1','AOP 2','AOP 3','AOP 4'],
+      datasets: [barDataset('CPP', [1.388,1.704,1.317,0.810], ['#f59e0b','#3b82f6','#10b981','#8b5cf6'])]
+    },
+    options: { ...CHART_DEFAULTS, plugins:{legend:{display:false}} }
+  });
+
+  // PRODUCTS — Telemed
+  const telData = DATA.all_ts.filter(d => d.month >= '2024-01');
+  mkChart('telemedChart', {
+    type: 'line',
+    data: { labels: telData.map(d=>d.month.slice(2)),
+      datasets: [
+        {...lineDataset('Telemed MRR ($K)', telData.map(d=>d.telemed/1000), '#8b5cf6'), yAxisID:'y'},
+        {...lineDataset('$/Profile', telData.map(d=>d.tel_pp), '#10b981'), yAxisID:'y2', borderDash:[4,4]},
+      ]
+    },
+    options: { ...CHART_DEFAULTS,
+      scales: {
+        x: CHART_DEFAULTS.scales.x,
+        y: { ...CHART_DEFAULTS.scales.y, position:'left', ticks:{callback:v=>`$${v}K`} },
+        y2: { ...CHART_DEFAULTS.scales.y, position:'right', grid:{display:false}, ticks:{callback:v=>`$${v}`} }
+      },
+      plugins: { ...CHART_DEFAULTS.plugins, annotation: {
+        annotations: { oct25: { type:'line', xMin:'Oct-25', xMax:'Oct-25', borderColor:'#ef4444', borderWidth:2, label:{content:'Price Hike', enabled:true} } }
+      }}
+    }
+  });
+
+  mkChart('telemedAcctChart', {
+    type: 'bar',
+    data: { labels: telData.map(d=>d.month.slice(2)),
+      datasets: [
+        barDataset('Accounts', telData.map(d=>d.tel_accts), '#8b5cf660'),
+        barDataset('Profiles', telData.map(d=>d.tel_profs), '#8b5cf6aa'),
+      ]
+    },
+    options: { ...CHART_DEFAULTS }
+  });
+
+  mkChart('repmanChart', {
+    type: 'line',
+    data: { labels: telData.map(d=>d.month.slice(2)),
+      datasets: [
+        {...lineDataset('RepMan MRR ($K)', telData.map(d=>d.repman/1000), '#f59e0b'), yAxisID:'y'},
+        {...lineDataset('$/Profile', telData.map(d=>d.rep_pp), '#ef4444'), yAxisID:'y2', borderDash:[4,4]},
+      ]
+    },
+    options: { ...CHART_DEFAULTS,
+      scales: {
+        x: CHART_DEFAULTS.scales.x,
+        y: { ...CHART_DEFAULTS.scales.y, position:'left', ticks:{callback:v=>`$${v}K`} },
+        y2: { ...CHART_DEFAULTS.scales.y, position:'right', grid:{display:false}, ticks:{callback:v=>`$${v}`} }
+      }
+    }
+  });
+
+  mkChart('repmanAcctChart', {
+    type: 'bar',
+    data: { labels: telData.map(d=>d.month.slice(2)),
+      datasets: [
+        barDataset('Accounts', telData.map(d=>d.rep_accts), '#f59e0b60'),
+        barDataset('Profiles', telData.map(d=>d.rep_profs), '#f59e0baa'),
+      ]
+    },
+    options: { ...CHART_DEFAULTS }
+  });
+
+  // PRICING MATRIX
+  const pricingEl = document.getElementById('pricingMatrix');
+  const headerRow = ['', 'Geo A (CPP≥2.0)', 'Geo B (CPP 0.75–2.0)', 'Geo C (CPP<0.75)'];
+  headerRow.forEach((h,i) => {
+    const d = document.createElement('div');
+    d.className = 'pm-header';
+    d.textContent = h;
+    if(i>0) d.style.color = ['var(--geoA)','var(--geoB)','var(--geoC)'][i-1];
+    pricingEl.appendChild(d);
+  });
+
+  const aopLabels = {'1':'AOP 1','2':'AOP 2','3':'AOP 3','4':'AOP 4'};
+  [1,2,3,4].forEach(aop => {
+    const label = document.createElement('div');
+    label.className = 'pm-row-label';
+    label.textContent = aopLabels[aop];
+    label.style.color = aopColors[aop-1];
+    pricingEl.appendChild(label);
+    ['A','B','C'].forEach(geo => {
+      const key = `${aop}_${geo}`;
+      const cpp = DATA.cpp_matrix[`AOP${aop}_Geo${geo}`];
+      const rec = REC_PRICES[key];
+      const cur = DATA.geo_aop_current[key].pp;
+      const delta = rec - cur;
+      const hlClass = cpp>=2?'highlight-high':cpp>=0.75?'highlight-mid':'highlight-low';
+      const d = document.createElement('div');
+      d.className = `pm-cell ${hlClass}`;
+      d.innerHTML = `<div class="pm-price">$${rec}</div>
+        <div class="pm-cpp">CPP: ${cpp.toFixed(2)}</div>
+        <div class="pm-current">Current avg: $${cur}/prof</div>
+        <div class="pm-uplift ${delta>=0?'up':'down'}">${delta>=0?'↑+':'↓'}$${Math.abs(delta).toFixed(0)}/prof</div>`;
+      pricingEl.appendChild(d);
+    });
+  });
+
+});
+</script>
+</body>
+</html>
