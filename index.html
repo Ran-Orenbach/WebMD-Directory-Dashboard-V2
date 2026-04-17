@@ -598,19 +598,32 @@ function barDataset(label, data, color) {
 
 window.addEventListener('load', function() {
 
-  // OVERVIEW: Total MRR stacked
+  // OVERVIEW: Total MRR stacked bar — all 3 products visible
   mkChart('overviewMrrChart', {
-    type: 'line',
+    type: 'bar',
     data: {
       labels: DATA.all_ts.slice(12).map(d => d.month.slice(2)),
       datasets: [
-        lineDataset('EP', DATA.all_ts.slice(12).map(d => d.ep/1000), '#3b82f6', true),
-        lineDataset('RepMan', DATA.all_ts.slice(12).map(d => d.repman/1000), '#f59e0b', true),
-        lineDataset('Telemed', DATA.all_ts.slice(12).map(d => d.telemed/1000), '#10b981', true),
+        { label: 'EP', data: DATA.all_ts.slice(12).map(d => Math.round(d.ep/1000)),
+          backgroundColor: '#3b82f6aa', borderColor: '#3b82f6', borderWidth: 0, borderRadius: 0 },
+        { label: 'RepMan', data: DATA.all_ts.slice(12).map(d => Math.round(d.repman/1000)),
+          backgroundColor: '#f59e0bcc', borderColor: '#f59e0b', borderWidth: 0, borderRadius: 0 },
+        { label: 'Telemed', data: DATA.all_ts.slice(12).map(d => Math.round(d.telemed/1000)),
+          backgroundColor: '#10b981cc', borderColor: '#10b981', borderWidth: 0, borderRadius: 2 },
       ]
     },
-    options: { ...CHART_DEFAULTS, plugins: { ...CHART_DEFAULTS.plugins, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: $${Math.round(ctx.parsed.y)}K` } } },
-      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks, callback: v => `$${v}K` } } } }
+    options: {
+      ...CHART_DEFAULTS,
+      plugins: {
+        ...CHART_DEFAULTS.plugins,
+        legend: { labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: $${ctx.parsed.y}K` } }
+      },
+      scales: {
+        x: { ...CHART_DEFAULTS.scales.x, stacked: true },
+        y: { ...CHART_DEFAULTS.scales.y, stacked: true, ticks: { callback: v => `$${v}K` } }
+      }
+    }
   });
 
   // OVERVIEW: EP MRR
